@@ -8,7 +8,7 @@ import { useCaseView } from "@/lib/use-case";
 import { caseMarketEvents, getRecord } from "@/lib/selectors";
 import { TOUR_EVENT, type TourAction } from "@/components/shared/GuidedTour";
 import { Section } from "@/components/shared/ui";
-import { RecommendationBanner } from "./RecommendationBanner";
+import { agentStats, RecommendationBanner } from "./RecommendationBanner";
 import { SignalScorecard } from "./SignalScorecard";
 import { EvidenceCard } from "./EvidenceCard";
 import { EvidenceDrawer, RecordTable, type DrawerTarget } from "./EvidenceDrawer";
@@ -93,13 +93,18 @@ export function Workspace({ caseId }: { caseId: string }) {
     <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-5">
       <Link href="/" className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900"><ArrowLeft size={15} /> Investigation inbox</Link>
 
-      <RecommendationBanner v={v} />
+      <RecommendationBanner v={v} onShowAgents={() => { setTab("replay"); scrollTo("workspace-tabs"); }} />
 
-      <div role="tablist" aria-label="Workspace view" className="flex flex-wrap items-end gap-1 border-b border-slate-200">
+      <div id="workspace-tabs" role="tablist" aria-label="Workspace view" className="flex flex-wrap items-end gap-1 border-b border-slate-200">
         {([["investigation", "Evidence"], ["replay", "Agent activity"]] as const).map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={clsx("-mb-px border-b-2 px-3 py-2 text-sm font-medium", tab === k ? "border-slate-900 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800")}>
             {label}
+            {k === "replay" && (
+              <span className="ml-1.5 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">
+                {agentStats(v).specialists} agents · {agentStats(v).rounds} round{agentStats(v).rounds > 1 ? "s" : ""}
+              </span>
+            )}
           </button>
         ))}
         <span className="ml-auto hidden pb-2 text-xs text-slate-500 sm:inline">Pre-assembled by investigation agents for analyst review</span>

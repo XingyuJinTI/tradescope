@@ -1,11 +1,17 @@
 "use client";
 
 import clsx from "clsx";
-import { Clock, RefreshCw, UserCheck } from "lucide-react";
+import { ArrowRight, Clock, Network, RefreshCw, UserCheck } from "lucide-react";
 import type { CaseView } from "@/lib/use-case";
 import { DIR_DOT, fmtDateTime, Pill, REC_BAR, REC_LABEL, SeverityPill, StatusPill } from "@/components/shared/ui";
 
-export function RecommendationBanner({ v }: { v: CaseView }) {
+export const agentStats = (v: CaseView) => ({
+  specialists: new Set(v.replay.filter((s) => s.agent !== "Investigation Agent").map((s) => s.agent)).size,
+  rounds: Math.max(1, ...v.replay.map((s) => s.round)),
+});
+
+export function RecommendationBanner({ v, onShowAgents }: { v: CaseView; onShowAgents: () => void }) {
+  const { specialists, rounds } = agentStats(v);
   const { inv } = v;
   const counts = (["SUPPORTING", "MITIGATING", "INCONCLUSIVE"] as const).map((d) => [d, v.signals.filter((s) => s.direction === d).length] as const);
   return (
@@ -52,8 +58,12 @@ export function RecommendationBanner({ v }: { v: CaseView }) {
           ))}
         </div>
       </div>
-      <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-2 text-[11px] text-slate-500">
-        A recommendation is a risk assessment, not a finding of wrongdoing. All figures are computed from synthetic events.
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-slate-100 bg-slate-50/60 px-5 py-2">
+        <button onClick={onShowAgents} className="group inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-800 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-100">
+          <Network size={13} /> Investigated by {specialists} specialist agents in {rounds} round{rounds > 1 ? "s" : ""}
+          <span className="inline-flex items-center gap-0.5 font-semibold">See how <ArrowRight size={12} className="transition group-hover:translate-x-0.5" /></span>
+        </button>
+        <span className="text-[11px] text-slate-500">A recommendation is a risk assessment, not a finding of wrongdoing. All figures are computed from synthetic events.</span>
       </div>
     </div>
   );
