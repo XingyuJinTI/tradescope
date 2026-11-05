@@ -246,12 +246,13 @@ const sig004: Signal[] = [
 
 /* ═════════════════════════════ Light cases ═════════════════════════════ */
 const layers2 = idsWhere("INV-002", (e) => /^E2-L\dN$/.test(e.id));
-const snaps2 = ["E2-S1", "E2-S2", "E2-S3"];
+const snaps2 = idsWhere("INV-002", (e) => e.kind === "SNAPSHOT" && between("2026-10-16T11:11:58.000", "2026-10-16T11:12:06.000")(e));
 const seq2 = idsWhere("INV-002", (e) => e.traderId === "T-3189");
 const buyLegs5 = ["E5-X1B", "E5-X2B", "E5-X3B", "E5-X4B"];
 const all5 = idsWhere("INV-005", () => true);
 const a5501 = idsWhere("INV-005", (e) => e.traderId === "A-5501");
-const all6 = idsWhere("INV-006", () => true);
+const all6 = idsWhere("INV-006", (e) => e.kind !== "SNAPSHOT");
+const afterRelease6 = idsWhere("INV-006", (e) => e.kind === "SNAPSHOT" && between("2026-10-13T14:30:00.000", "2026-10-13T14:31:00.000")(e));
 
 const evLight: Evidence[] = [
   { id: "EV-002-01", caseId: "INV-002", title: "Buy orders stacked at successive price levels", sourceAgent: "Trading Behaviour Agent",
@@ -279,7 +280,8 @@ const evLight: Evidence[] = [
     observation: "Most of the trader's resting orders were cancelled within seconds of the release.", eventIds: [...all6, "CX-006-1"], signalIds: ["S6-1"],
     metrics: [m("Cancellation rate", "cancelRate", all6, "pct")] },
   { id: "EV-006-02", caseId: "INV-006", title: "Market-wide stress at the same moment", sourceAgent: "Market Context Agent",
-    observation: "A macro surprise moved index futures sharply; withdrawing quotes is a normal risk response.", eventIds: ["CX-006-1"], signalIds: ["S6-2"] },
+    observation: "A macro surprise moved the whole market: the stock fell sharply and displayed depth thinned on both sides. Withdrawing resting orders is a normal risk response.", eventIds: ["CX-006-1", ...afterRelease6], signalIds: ["S6-2"],
+    metrics: [m("Mid-price move, first minute", "midMoveBps", afterRelease6, "bps")] },
   { id: "EV-006-03", caseId: "INV-006", title: "In line with all participants that minute", sourceAgent: "Market Context Agent",
     observation: "The trader's cancellation rate was close to the median of all HXPR participants in the same minute.", eventIds: ["PB-006-1"], signalIds: ["S6-3"],
     metrics: [m("Subject cancellation rate", "peerSubjectValue", ["PB-006-1"], "pct"), m("Peer median", "peerMedian", ["PB-006-1"], "pct"), m("Percentile", "peerPercentile", ["PB-006-1"], "pctile")] },
@@ -298,7 +300,7 @@ const sigLight: Signal[] = [
   { id: "S5-3", caseId: "INV-005", name: "No change in beneficial position", direction: "SUPPORTING", method: "RULE", sourceAgent: "Trading Behaviour Agent", summary: "Volume printed without any change in ownership.", evidenceIds: ["EV-005-03"], stat: m("Net position change", "netPosition", a5501, "qty") },
   { id: "S5-4", caseId: "INV-005", name: "Possible internal portfolio transfer", direction: "INCONCLUSIVE", method: "AI", sourceAgent: "Entity Intelligence Agent", summary: "A benign rebalancing is possible but undocumented.", evidenceIds: ["EV-005-04"] },
   { id: "S6-1", caseId: "INV-006", name: "Cancellation spike (alert trigger)", direction: "SUPPORTING", method: "RULE", sourceAgent: "Trading Behaviour Agent", summary: "Most resting orders were cancelled within seconds.", evidenceIds: ["EV-006-01"], stat: m("Cancellation rate", "cancelRate", all6, "pct") },
-  { id: "S6-2", caseId: "INV-006", name: "Market-wide stress event", direction: "MITIGATING", method: "AI", sourceAgent: "Market Context Agent", summary: "Cancellations coincide with a macro surprise affecting the whole market.", evidenceIds: ["EV-006-02"] },
+  { id: "S6-2", caseId: "INV-006", name: "Market-wide stress event", direction: "MITIGATING", method: "AI", sourceAgent: "Market Context Agent", summary: "Cancellations coincide with a macro surprise affecting the whole market.", evidenceIds: ["EV-006-02"], stat: m("Market move, first minute", "midMoveBps", afterRelease6, "bps") },
   { id: "S6-3", caseId: "INV-006", name: "Comparable to all participants", direction: "MITIGATING", method: "RULE", sourceAgent: "Market Context Agent", summary: "Cancellation rate near the market median for that minute.", evidenceIds: ["EV-006-03"], stat: m("Percentile vs market", "peerPercentile", ["PB-006-1"], "pctile") },
   { id: "S6-4", caseId: "INV-006", name: "No opposite-side benefit", direction: "MITIGATING", method: "RULE", sourceAgent: "Trading Behaviour Agent", summary: "Nothing executed, so cancellations could not support another trade.", evidenceIds: ["EV-006-04"], stat: m("Executions", "executionCount", all6, "num") },
 ];

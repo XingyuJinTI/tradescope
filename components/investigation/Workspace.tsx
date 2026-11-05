@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Filter } from "lucide-react";
 import { useCaseView } from "@/lib/use-case";
-import { caseMarketEvents, getRecord } from "@/lib/selectors";
+import { caseContextEvents, caseMarketEvents, crossedExecutionIds, getRecord } from "@/lib/selectors";
 import { TOUR_EVENT, type TourAction } from "@/components/shared/GuidedTour";
 import { Section } from "@/components/shared/ui";
 import { agentStats, RecommendationBanner } from "./RecommendationBanner";
@@ -156,7 +156,8 @@ export function Workspace({ caseId }: { caseId: string }) {
                     <MarketTimeline caseId={caseId} focusIds={chartFocus} onRecordClick={(id) => setDrawer({ kind: "record", id })} />
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
                       <span><span className="text-sky-600">●</span> Buy</span><span><span className="text-rose-600">●</span> Sell</span>
-                      <span>△ placed · ✕ cancelled · ◆ executed</span>{v.inv.id === "INV-004" && <span><span className="text-amber-500">┆</span> news / announcement</span>}
+                      <span>△ placed · ✕ cancelled · ◆ executed</span>{crossedExecutionIds(caseId).size > 0 && <span><span className="text-violet-600">◆</span> cross between the two accounts</span>}
+                      {caseContextEvents(caseId).length > 0 && <span><span className="text-amber-500">┆</span> news / announcement</span>}
                     </div>
                   </>
                 )}

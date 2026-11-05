@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ECharts, EChartsCoreOption } from "echarts/core";
-import { caseContextEvents, caseMarketEvents } from "@/lib/selectors";
+import { caseContextEvents, caseMarketEvents, crossedExecutionIds } from "@/lib/selectors";
 import type { MarketEvent } from "@/lib/types";
 import { fmtTime } from "@/components/shared/ui";
 
 const t = (iso: string) => new Date(iso).getTime();
 const CROSS = "path://M0,2L2,0L5,3L8,0L10,2L7,5L10,8L8,10L5,7L2,10L0,8L3,5Z";
 const SIDE_COLOR = { BUY: "#0284c7", SELL: "#e11d48" } as const;
+const CROSS_COLOR = "#7c3aed";
 
 async function loadEcharts() {
   const [core, charts, comps, renderers] = await Promise.all([
@@ -29,6 +30,7 @@ export function MarketTimeline({ caseId, focusIds, onRecordClick }: { caseId: st
   const events = useMemo(() => caseMarketEvents(caseId), [caseId]);
   const context = useMemo(() => caseContextEvents(caseId), [caseId]);
   const focus = useMemo(() => new Set(focusIds), [focusIds]);
+  const crossed = useMemo(() => crossedExecutionIds(caseId), [caseId]);
 
   const option = useMemo<EChartsCoreOption>(() => {
     const snaps = events.filter((e) => e.kind === "SNAPSHOT");
@@ -36,12 +38,13 @@ export function MarketTimeline({ caseId, focusIds, onRecordClick }: { caseId: st
     const hasFocus = trader.some((e) => focus.has(e.id)) || context.some((c) => focus.has(c.id));
     const point = (e: MarketEvent) => {
       const on = focus.has(e.id);
+      const color = e.executionId && crossed.has(e.executionId) ? CROSS_COLOR : SIDE_COLOR[e.side ?? "BUY"];
       return {
         id: e.id, value: [t(e.timestamp), e.price], raw: e,
         symbolSize: on ? 15 : e.kind === "EXECUTE" ? 11 : 9,
         itemStyle: {
-          color: e.kind === "NEW" ? "#fff" : SIDE_COLOR[e.side ?? "BUY"],
-          borderColor: SIDE_COLOR[e.side ?? "BUY"], borderWidth: e.kind === "NEW" ? 1.5 : 0,
+          color: e.kind === "NEW" ? "#fff" : color,
+          borderColor: color, borderWidth: e.kind === "NEW" ? 1.5 : 0,
           opacity: hasFocus && !on ? 0.18 : 1,
           shadowBlur: on ? 8 : 0, shadowColor: "rgba(14,165,233,.8)",
         },
@@ -102,7 +105,7 @@ export function MarketTimeline({ caseId, focusIds, onRecordClick }: { caseId: st
         { name: "Ask depth", type: "line", xAxisIndex: 1, yAxisIndex: 1, showSymbol: false, lineStyle: { width: 1, color: "#e11d48" }, itemStyle: { color: "#e11d48" }, areaStyle: { color: "rgba(225,29,72,0.08)" }, data: snaps.map((s) => [t(s.timestamp), s.askDepth]) },
       ],
     };
-  }, [events, context, focus]);
+  }, [events, context, focus, crossed]);
 
   // init once
   useEffect(() => {

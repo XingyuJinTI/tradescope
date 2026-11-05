@@ -65,6 +65,15 @@ export const caseReplay = (id: string) => replaySteps.filter((s) => s.caseId ===
 export const caseFollowUps = (id: string) => followUps.filter((f) => f.caseId === id);
 export const caseMarketEvents = (id: string) => marketEvents.filter((e) => e.caseId === id);
 export const caseContextEvents = (id: string) => contextEvents.filter((e) => e.caseId === id);
+/** Execution IDs where both legs are in the case — i.e. the two sides traded with each other. */
+export const crossedExecutionIds = (id: string) => {
+  const sides = new Map<string, Set<string>>();
+  caseMarketEvents(id).filter((e) => e.kind === "EXECUTE" && e.executionId).forEach((e) => {
+    if (!sides.has(e.executionId!)) sides.set(e.executionId!, new Set());
+    sides.get(e.executionId!)!.add(e.side ?? "");
+  });
+  return new Set([...sides].filter(([, s]) => s.size === 2).map(([x]) => x));
+};
 export const getEvidence = (id: string) => evidence.find((e) => e.id === id);
 export const evidenceForRecord = (recordId: string) => evidence.filter((e) => e.eventIds.includes(recordId));
 

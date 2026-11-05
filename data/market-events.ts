@@ -169,15 +169,32 @@ function genInv004(): MarketEvent[] {
 }
 
 /* ───────────────────────── Lighter cases ───────────────────────── */
+/** Book snapshots for the lighter cases: mid/depth functions of ms offset. */
+function snapSeries(ev: (e: Partial) => MarketEvent, prefix: string, base: number, from: number, to: number, step: number,
+  mid: (o: number) => number, depth: (o: number) => [number, number]): MarketEvent[] {
+  const out: MarketEvent[] = [];
+  for (let i = 0, o = from; o <= to; i++, o += step) {
+    const m = r2(mid(o));
+    const [bid, ask] = depth(o);
+    out.push(ev({ id: `${prefix}-S${p3(i + 1)}`, timestamp: isoAt(base + o), traderId: "MARKET", kind: "SNAPSHOT", midPrice: m, lastPrice: m, bidDepth: Math.round(bid), askDepth: Math.round(ask) }));
+  }
+  return out;
+}
+
 function genInv002(): MarketEvent[] {
+  const rnd = mulberry32(2002);
   const ev = mk("INV-002", "ORCQ");
   const T = "T-3189";
   const b = ms("2026-10-16T11:12:00.000");
-  const out: MarketEvent[] = [
-    ev({ id: "E2-S1", timestamp: isoAt(b - 2000), traderId: "MARKET", kind: "SNAPSHOT", midPrice: 64.5, lastPrice: 64.5, bidDepth: 10_100, askDepth: 9_900 }),
-    ev({ id: "E2-S2", timestamp: isoAt(b + 1500), traderId: "MARKET", kind: "SNAPSHOT", midPrice: 64.52, lastPrice: 64.52, bidDepth: 20_900, askDepth: 9_800 }),
-    ev({ id: "E2-S3", timestamp: isoAt(b + 6000), traderId: "MARKET", kind: "SNAPSHOT", midPrice: 64.5, lastPrice: 64.5, bidDepth: 10_400, askDepth: 10_050 }),
-  ];
+  const quiet = (o: number) => o > -5000 && o < 8000; // no background noise around the layering sequence
+  const noise = new Map<number, number>();
+  let w = 0;
+  for (let o = -40_000; o <= 40_000; o += 1000) { w = w * 0.9 + (rnd() < 0.3 ? (rnd() < 0.5 ? -0.01 : 0.01) : 0); noise.set(o, quiet(o) ? 0 : w); }
+  const layered = (o: number) => o >= 400 && o <= 3500;
+  const out: MarketEvent[] = snapSeries(ev, "E2", b, -40_000, 40_000, 1000,
+    (o) => 64.5 + (noise.get(o) ?? 0) + (o >= 500 && o < 3600 ? (o < 1000 ? 0.01 : 0.02) : 0),
+    () => [10_000 + (rnd() - 0.5) * 1200, 10_000 + (rnd() - 0.5) * 1200],
+  ).map((e) => (layered(ms(e.timestamp) - b) ? { ...e, bidDepth: e.bidDepth! + 10_000 } : e));
   [64.48, 64.47, 64.46, 64.45, 64.44].forEach((px, i) => {
     out.push(ev({ id: `E2-L${i + 1}N`, timestamp: isoAt(b + i * 100), traderId: T, orderId: `O-200${i + 1}`, kind: "NEW", side: "BUY", price: px, quantity: 2000 }));
     out.push(ev({ id: `E2-L${i + 1}K`, timestamp: isoAt(b + 3100 + i * 100), traderId: T, orderId: `O-200${i + 1}`, kind: "CANCEL", side: "BUY", price: px, quantity: 2000 }));
@@ -188,12 +205,25 @@ function genInv002(): MarketEvent[] {
 }
 
 function genInv005(): MarketEvent[] {
+  const rnd = mulberry32(5005);
   const ev = mk("INV-005", "TQLM");
+  const day = "2026-10-17T";
   const times = ["15:02:11.204", "15:14:38.550", "15:31:02.017", "15:47:49.903"];
   const px = [12.4, 12.42, 12.41, 12.43];
-  const out: MarketEvent[] = [];
+  const base = ms(`${day}14:58:00.000`);
+  // price path passes through each cross price; small noise elsewhere
+  const anchors: [number, number][] = [[0, 12.39], ...times.map((tm, i) => [ms(day + tm) - base, px[i]] as [number, number]), [54 * 60_000, 12.43]];
+  const interp = (o: number) => {
+    const k = anchors.findIndex(([a]) => a > o);
+    if (k <= 0) return anchors[anchors.length - 1][1];
+    const [a0, p0] = anchors[k - 1], [a1, p1] = anchors[k];
+    return p0 + ((p1 - p0) * (o - a0)) / (a1 - a0);
+  };
+  const out: MarketEvent[] = snapSeries(ev, "E5", base, 0, 54 * 60_000, 30_000,
+    (o) => interp(o) + (rnd() < 0.25 ? (rnd() < 0.5 ? -0.01 : 0.01) : 0),
+    () => [4000 + rnd() * 3000, 4000 + rnd() * 3000]);
   times.forEach((tm, i) => {
-    const ts = `2026-10-17T${tm}`;
+    const ts = day + tm;
     const [buyer, seller] = i % 2 === 0 ? ["A-5501", "A-5502"] : ["A-5502", "A-5501"];
     out.push(ev({ id: `E5-X${i + 1}B`, timestamp: ts, traderId: buyer, executionId: `X-500${i + 1}`, kind: "EXECUTE", side: "BUY", price: px[i], quantity: 5000 }));
     out.push(ev({ id: `E5-X${i + 1}S`, timestamp: ts, traderId: seller, executionId: `X-500${i + 1}`, kind: "EXECUTE", side: "SELL", price: px[i], quantity: 5000 }));
@@ -202,14 +232,23 @@ function genInv005(): MarketEvent[] {
 }
 
 function genInv006(): MarketEvent[] {
+  const rnd = mulberry32(6006);
   const ev = mk("INV-006", "HXPR");
   const T = "T-7012";
   const b = ms("2026-10-13T14:29:50.000");
+  const release = 10_000; // 14:30:00 relative to b
+  // calm before the release; sharp market-wide drop and thinning book after it
+  const out: MarketEvent[] = snapSeries(ev, "E6", b, -20_000, 70_000, 1000,
+    (o) => o < release ? 91.22 + (rnd() < 0.2 ? (rnd() < 0.5 ? -0.01 : 0.01) : 0)
+      : 91.22 - 0.62 * (1 - Math.exp(-(o - release) / 9000)) + (rnd() - 0.5) * 0.06,
+    (o) => {
+      const thin = o < release ? 1 : 0.3 + 0.35 * (1 - Math.exp(-(o - release) / 30_000));
+      return [8000 * thin * (0.85 + rnd() * 0.3), 8000 * thin * (0.85 + rnd() * 0.3)];
+    });
   const orders: [Side, number, number][] = [
     ["BUY", 91.2, 600], ["SELL", 91.26, 600], ["BUY", 91.18, 400], ["SELL", 91.28, 400], ["BUY", 91.15, 800],
     ["SELL", 91.3, 800], ["BUY", 91.1, 500], ["SELL", 91.35, 500], ["BUY", 91.05, 300],
   ];
-  const out: MarketEvent[] = [];
   orders.forEach(([side, px, q], i) => {
     out.push(ev({ id: `E6-O${i + 1}N`, timestamp: isoAt(b + i * 900), traderId: T, orderId: `O-600${i + 1}`, kind: "NEW", side, price: px, quantity: q }));
     if (i < 7) out.push(ev({ id: `E6-O${i + 1}K`, timestamp: isoAt(b + 10_400 + i * 320), traderId: T, orderId: `O-600${i + 1}`, kind: "CANCEL", side, price: px, quantity: q }));
