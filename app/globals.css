@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+}
+
+.tour-target {
+  outline: 3px solid #0ea5e9;
+  outline-offset: 4px;
+  border-radius: 0.75rem;
+  transition: outline-color 0.2s;
+  scroll-margin: 120px;
+}
+
+[data-tour] {
+  scroll-margin-top: 80px;
+}
+
+@keyframes pulse-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-in {
+  animation: pulse-in 0.28s ease-out;
+}
