@@ -110,8 +110,8 @@ export function Workspace({ caseId }: { caseId: string }) {
         <>
           <SignalScorecard v={v} selected={signal} onSelect={selectSignal} />
 
-          <div className="grid items-start gap-4 lg:grid-cols-12">
-            <div className="space-y-3 lg:col-span-5" id="evidence">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+            <div className="min-w-0 space-y-3 lg:col-span-5" id="evidence">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-slate-900">Evidence <span className="font-normal text-slate-500">({visibleEvidence.length}{activeSignal ? ` of ${v.evidence.length}` : ""})</span></h2>
                 {activeSignal && (
@@ -128,7 +128,7 @@ export function Workspace({ caseId }: { caseId: string }) {
               ))}
             </div>
 
-            <div className="space-y-4 lg:sticky lg:top-16 lg:col-span-7" id="timeline">
+            <div className="min-w-0 space-y-4 lg:sticky lg:top-16 lg:col-span-7" id="timeline">
               <Section data-tour="chart" title={hasChart ? "Market timeline" : "Event timeline"}
                 subtitle={hasChart ? "Mid price, displayed book depth and the trader's orders. Click a marker to inspect the raw event." : "Lighter case: event list only."}
                 right={chartFocus.length > 0 && <button className="text-xs font-medium text-sky-700 hover:underline" onClick={() => { setChartFocus([]); setSelectedEv(null); }}>Show full window</button>}>

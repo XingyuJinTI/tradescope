@@ -31,18 +31,18 @@ export function DecisionBar({ v, onToast, onGotoEvidence }: { v: CaseView; onToa
       <div data-tour="decision" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-          <div className="flex min-w-0 items-center gap-2 text-sm">
+          <div className="hidden min-w-0 items-center gap-2 text-sm sm:flex">
             <Gavel size={16} className="shrink-0 text-slate-500" />
             <span className="hidden text-slate-500 sm:inline">Analyst decision</span>
             <StatusPill s={v.status} />
             <span className="hidden truncate text-slate-700 md:inline">Current: <b>{REC_SHORT[effective]}</b></span>
           </div>
-          <div className="ml-auto flex flex-wrap gap-2">
+          <div className="ml-auto flex flex-wrap gap-1.5 sm:gap-2">
             <Button variant="primary" onClick={() => { record({ caseId, action: "ACCEPT" }); onToast(`Accepted: ${REC_LABEL[v.aiRecommendation]}`); }}>
-              <Check size={15} /> Accept recommendation
+              <Check size={15} /> Accept<span className="hidden sm:inline"> recommendation</span>
             </Button>
             <Button onClick={() => setModal("override")}>Override</Button>
-            <Button onClick={() => setModal("followup")}><MessageSquarePlus size={15} /> Request follow-up</Button>
+            <Button onClick={() => setModal("followup")}><MessageSquarePlus size={15} /> <span className="sm:hidden">Follow-up</span><span className="hidden sm:inline">Request follow-up</span></Button>
             <Button variant="ghost" onClick={() => setModal("note")}><StickyNote size={15} /> <span className="hidden sm:inline">Add note</span></Button>
           </div>
         </div>

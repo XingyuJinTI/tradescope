@@ -34,7 +34,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="border-t border-slate-200 bg-white px-4 py-4 pb-24 text-center text-xs text-slate-500">
+      <footer className="border-t border-slate-200 bg-white px-4 py-4 pb-28 text-center text-xs text-slate-500">
         Independent concept demo · 100% synthetic data and fictional instruments, traders and entities · Not affiliated with any exchange or bank · Agent activity is a pre-recorded illustration
       </footer>
       <GuidedTour />

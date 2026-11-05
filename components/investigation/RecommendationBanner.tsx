@@ -18,8 +18,8 @@ export function RecommendationBanner({ v }: { v: CaseView }) {
         <StatusPill s={v.status} />
         <span className="ml-auto inline-flex items-center gap-1 text-xs text-slate-500"><Clock size={12} /> Alert {fmtDateTime(inv.alertTime)}</span>
       </div>
-      <div className="grid gap-5 px-5 py-4 lg:grid-cols-[1fr_auto]">
-        <div>
+      <div className="grid grid-cols-1 gap-5 px-5 py-4 lg:grid-cols-[1fr_auto]">
+        <div className="min-w-0">
           <h1 className="text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">{inv.title}</h1>
           <div className="mt-0.5 text-sm text-slate-600">
             <span className="font-semibold text-slate-800">{inv.instrument}</span> {inv.instrumentName} · Trader <span className="font-mono text-xs">{inv.traderId}</span> · {inv.alertType}
@@ -42,9 +42,9 @@ export function RecommendationBanner({ v }: { v: CaseView }) {
             </div>
           </div>
         </div>
-        <div className="flex flex-row gap-3 lg:flex-col lg:justify-center">
+        <div className="flex min-w-0 flex-row flex-wrap gap-2 lg:flex-col lg:justify-center">
           {counts.map(([d, n]) => (
-            <div key={d} className="flex min-w-[118px] items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
+            <div key={d} className="flex min-w-[100px] flex-1 items-center gap-2 rounded-lg lg:flex-none bg-slate-50 px-3 py-2">
               <span className={clsx("h-2.5 w-2.5 rounded-full", DIR_DOT[d])} />
               <span className="text-xl font-semibold tabular-nums">{n}</span>
               <span className="text-xs leading-tight text-slate-600">{d === "SUPPORTING" ? "supporting concern" : d === "MITIGATING" ? "mitigating" : "inconclusive"}</span>
