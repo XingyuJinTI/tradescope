@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, CircleCheck, Gavel, History, Loader2, MessageSquarePlus, RotateCcw, Search, StickyNote } from "lucide-react";
+import { ArrowRight, Check, CircleCheck, Gavel, History, Loader2, MessageSquarePlus, RefreshCw, RotateCcw, Search, StickyNote, X } from "lucide-react";
 import { useDemo } from "@/lib/demo-state";
 import type { CaseView } from "@/lib/use-case";
 import type { Recommendation } from "@/lib/types";
@@ -20,7 +20,11 @@ export function useToast() {
   return { toast, show: (msg: string) => setToast({ msg, id: Date.now() }) };
 }
 
-export function DecisionBar({ v, onToast, onGotoEvidence }: { v: CaseView; onToast: (m: string) => void; onGotoEvidence: (id: string) => void }) {
+export function DecisionBar({ v, onToast, onGotoEvidence, onRevised }: {
+  v: CaseView; onToast: (m: string) => void; onGotoEvidence: (id: string) => void;
+  /** Called when a follow-up that revised the recommendation is closed. */
+  onRevised: (followUpId: string) => void;
+}) {
   const { record, runFollowUp } = useDemo();
   const [modal, setModal] = useState<null | "override" | "followup" | "note">(null);
   const caseId = v.inv.id;
@@ -52,8 +56,16 @@ export function DecisionBar({ v, onToast, onGotoEvidence }: { v: CaseView; onToa
         onSubmit={(to, reason) => { record({ caseId, action: "OVERRIDE", overrideTo: to, reason }); setModal(null); onToast(`Overridden to: ${REC_LABEL[to]}`); }} />
       <NoteModal open={modal === "note"} onClose={() => setModal(null)}
         onSubmit={(text) => { record({ caseId, action: "NOTE", reason: text }); setModal(null); onToast("Note added to audit log"); }} />
-      <FollowUpModal open={modal === "followup"} v={v} onClose={() => setModal(null)} onGotoEvidence={(id) => { setModal(null); onGotoEvidence(id); }}
-        onComplete={(id, q) => { runFollowUp(id, caseId, q); onToast("Follow-up recorded"); }} />
+      <FollowUpModal open={modal === "followup"} v={v}
+        onClose={(revisedId, evidenceId) => {
+          setModal(null);
+          if (revisedId) onRevised(revisedId);
+          else if (evidenceId) onGotoEvidence(evidenceId);
+        }}
+        onComplete={(id, q) => {
+          runFollowUp(id, caseId, q);
+          if (!v.followUps.find((f) => f.id === id)?.revised) onToast("Follow-up recorded");
+        }} />
     </>
   );
 }
@@ -104,24 +116,36 @@ function NoteModal({ open, onClose, onSubmit }: { open: boolean; onClose: () => 
   );
 }
 
-function FollowUpModal({ open, v, onClose, onComplete, onGotoEvidence }: {
-  open: boolean; v: CaseView; onClose: () => void; onComplete: (id: string, q: string) => void; onGotoEvidence: (id: string) => void;
+function FollowUpModal({ open, v, onClose, onComplete }: {
+  open: boolean; v: CaseView;
+  /** revisedId: a follow-up in this session revised the recommendation; evidenceId: user clicked an evidence link. */
+  onClose: (revisedId?: string, evidenceId?: string) => void;
+  onComplete: (id: string, q: string) => void;
 }) {
   const [pick, setPick] = useState<string | null>(null);
   const [phase, setPhase] = useState<"choose" | "running" | "done">("choose");
+  const [revisedId, setRevisedId] = useState<string | null>(null);
   const fq = v.followUps.find((f) => f.id === pick);
-  const close = () => { setPhase("choose"); setPick(null); onClose(); };
+  const close = (evidenceId?: string) => {
+    const r = revisedId ?? undefined;
+    setPhase("choose"); setPick(null); setRevisedId(null);
+    onClose(r, evidenceId);
+  };
   const completeRef = useRef(onComplete);
   useEffect(() => { completeRef.current = onComplete; }, [onComplete]);
 
   useEffect(() => {
     if (phase !== "running" || !fq) return;
-    const t = setTimeout(() => { setPhase("done"); completeRef.current(fq.id, fq.question); }, 1600);
+    const t = setTimeout(() => {
+      setPhase("done");
+      if (fq.revised) setRevisedId(fq.id);
+      completeRef.current(fq.id, fq.question);
+    }, 1600);
     return () => clearTimeout(t);
   }, [phase, fq]);
 
   return (
-    <Modal open={open} onClose={close} title="Request follow-up" wide>
+    <Modal open={open} onClose={() => close()} title="Request follow-up" wide>
       {phase === "choose" && (
         <>
           <p className="text-sm text-slate-600">Ask the investigation agent a targeted question. Suggested questions are generated from the current gaps in this case.</p>
@@ -137,7 +161,7 @@ function FollowUpModal({ open, v, onClose, onComplete, onGotoEvidence }: {
             ))}
           </ul>
           <div className="mt-4 flex justify-end gap-2">
-            <Button onClick={close}>Cancel</Button>
+            <Button onClick={() => close()}>Cancel</Button>
             <Button variant="primary" disabled={!pick} onClick={() => setPhase("running")}><Search size={15} /> Run follow-up</Button>
           </div>
           <p className="mt-3 text-[11px] text-slate-400">Demo: follow-up responses are pre-recorded; no model is called.</p>
@@ -156,7 +180,7 @@ function FollowUpModal({ open, v, onClose, onComplete, onGotoEvidence }: {
           {!!fq.evidenceIds.length && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {fq.evidenceIds.map((id) => (
-                <button key={id} onClick={() => onGotoEvidence(id)} className="rounded bg-slate-100 px-2 py-1 font-mono text-xs text-slate-700 hover:bg-slate-200">{id} →</button>
+                <button key={id} onClick={() => close(id)} className="rounded bg-slate-100 px-2 py-1 font-mono text-xs text-slate-700 hover:bg-slate-200">{id} →</button>
               ))}
             </div>
           )}
@@ -173,7 +197,7 @@ function FollowUpModal({ open, v, onClose, onComplete, onGotoEvidence }: {
           )}
           <div className="mt-4 flex justify-end gap-2">
             <Button onClick={() => { setPhase("choose"); setPick(null); }}>Ask another</Button>
-            <Button variant="primary" onClick={close}>Done</Button>
+            <Button variant="primary" onClick={() => close()}>Done</Button>
           </div>
         </div>
       )}
@@ -205,6 +229,18 @@ export function AuditLog({ v, onToast }: { v: CaseView; onToast: (m: string) => 
         </ol>
       ) : <p className="text-sm text-slate-500">No analyst actions yet. Use the decision bar below.</p>}
     </Section>
+  );
+}
+
+/** Shown after a follow-up revises the recommendation; sits just above the decision bar. */
+export function RevisionPrompt({ to, onDismiss }: { to: Recommendation; onDismiss: () => void }) {
+  return (
+    <div role="status" className="animate-in fixed inset-x-4 z-[45] mx-auto flex max-w-xl items-start gap-2 rounded-lg bg-sky-50 px-3.5 py-2.5 text-sm text-sky-900 shadow-lg ring-1 ring-sky-200"
+      style={{ bottom: "calc(4.25rem + env(safe-area-inset-bottom, 0px))" }}>
+      <RefreshCw size={15} className="mt-0.5 shrink-0" />
+      <p className="flex-1">Recommendation revised to <b>{REC_LABEL[to]}</b>. Accept it or override with a reason below.</p>
+      <button aria-label="Dismiss" onClick={onDismiss} className="rounded p-0.5 text-sky-700 hover:bg-sky-100"><X size={15} /></button>
+    </div>
   );
 }
 

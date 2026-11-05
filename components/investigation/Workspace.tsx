@@ -15,7 +15,8 @@ import { EvidenceDrawer, RecordTable, type DrawerTarget } from "./EvidenceDrawer
 import { MarketTimeline } from "./MarketTimeline";
 import { HypothesisComparison } from "./HypothesisComparison";
 import { AgentReplay } from "./AgentReplay";
-import { AuditLog, DecisionBar, ToastView, useToast } from "./AnalystDecisionPanel";
+import { AuditLog, DecisionBar, RevisionPrompt, ToastView, useToast } from "./AnalystDecisionPanel";
+import { useDemo } from "@/lib/demo-state";
 
 const isOrderEvent = (id: string) => {
   const r = getRecord(id);
@@ -38,6 +39,10 @@ export function Workspace({ caseId }: { caseId: string }) {
   const [drawer, setDrawer] = useState<DrawerTarget>(null);
   const [showAllEvents, setShowAllEvents] = useState(false);
   const { toast, show } = useToast();
+  const { decisions } = useDemo();
+  const caseDecisionCount = decisions.filter((d) => d.caseId === caseId).length;
+  // prompt stays until the analyst's next action on this case (accept, override, note, reset)
+  const [revisionPrompt, setRevisionPrompt] = useState<{ fqId: string; atCount: number } | null>(null);
 
   const hasChart = useMemo(() => caseMarketEvents(caseId).filter((e) => e.kind === "SNAPSHOT").length >= 10, [caseId]);
   const traderEvents = useMemo(() => caseMarketEvents(caseId).filter((e) => e.kind !== "SNAPSHOT"), [caseId]);
@@ -180,7 +185,16 @@ export function Workspace({ caseId }: { caseId: string }) {
         </>
       )}
 
-      <DecisionBar v={v} onToast={show} onGotoEvidence={gotoEvidence} />
+      {revisionPrompt && revisionPrompt.atCount === caseDecisionCount && v.revisedBy === revisionPrompt.fqId && (
+        <RevisionPrompt to={v.aiRecommendation} onDismiss={() => setRevisionPrompt(null)} />
+      )}
+      <DecisionBar v={v} onToast={show} onGotoEvidence={gotoEvidence}
+        onRevised={(fqId) => {
+          const revealed = v.evidence.find((e) => e.revealedBy === fqId);
+          if (revealed) gotoEvidence(revealed.id);
+          else setTab("investigation");
+          setRevisionPrompt({ fqId, atCount: caseDecisionCount });
+        }} />
       <EvidenceDrawer target={drawer} onClose={() => setDrawer(null)} onSelectEvidence={gotoEvidence} onOpenRecord={(id) => setDrawer({ kind: "record", id })} />
       <ToastView toast={toast} />
     </div>
