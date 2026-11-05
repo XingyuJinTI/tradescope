@@ -71,8 +71,8 @@ function genInv001(): MarketEvent[] {
   });
   // ordinary passive orders — behave like normal liquidity
   const passive: [string, number, Side, number, number, "EXECUTE" | "CANCEL", number][] = [
-    ["P1", 40_000, "BUY", 300, -0.03, "EXECUTE", 182_000],
-    ["P2", 290_000, "BUY", 400, -0.04, "CANCEL", 481_000],
+    ["P1", 40_000, "BUY", 300, -0.05, "EXECUTE", 182_000],
+    ["P2", 290_000, "BUY", 400, -0.06, "CANCEL", 481_000],
     ["P3", 450_000, "SELL", 300, 0.04, "EXECUTE", 644_000],
   ];
   passive.forEach(([id, o, side, q, off, end, eo], i) => {
@@ -108,7 +108,9 @@ function genInv003(): MarketEvent[] {
     if (prev) {
       for (const side of ["BUY", "SELL"] as Side[]) {
         if (prev.filled.has(side)) continue;
-        out.push(ev({ id: `E3-Q${p3(prev.i)}-${side[0]}K`, timestamp: isoAt(base + o - 5), traderId: T, orderId: `O-3${p3(prev.i)}${side[0]}`, kind: "CANCEL", side, price: side === "BUY" ? prev.b : prev.s, quantity: 500 }));
+        const px = side === "BUY" ? prev.b : prev.s;
+        const through = side === "BUY" ? px > m : px < m; // market traded through the quote → it fills
+        out.push(ev({ id: `E3-Q${p3(prev.i)}-${side[0]}${through ? "X" : "K"}`, timestamp: isoAt(base + o - 5), traderId: T, orderId: `O-3${p3(prev.i)}${side[0]}`, kind: through ? "EXECUTE" : "CANCEL", side, price: px, quantity: 500, ...(through ? { executionId: `X-3${p3(prev.i)}${side[0]}` } : {}) }));
       }
     }
     const b = r2(m - 0.01), s = r2(m + 0.01);
@@ -240,7 +242,8 @@ function genInv006(): MarketEvent[] {
   // calm before the release; sharp market-wide drop and thinning book after it
   const out: MarketEvent[] = snapSeries(ev, "E6", b, -20_000, 70_000, 1000,
     (o) => o < release ? 91.22 + (rnd() < 0.2 ? (rnd() < 0.5 ? -0.01 : 0.01) : 0)
-      : 91.22 - 0.62 * (1 - Math.exp(-(o - release) / 9000)) + (rnd() - 0.5) * 0.06,
+      : o < release + 2500 ? 91.22 + (rnd() < 0.3 ? (rnd() < 0.5 ? -0.01 : 0.01) : 0)
+      : 91.22 - 0.62 * (1 - Math.exp(-(o - release - 2500) / 9000)) + (rnd() - 0.5) * 0.06,
     (o) => {
       const thin = o < release ? 1 : 0.3 + 0.35 * (1 - Math.exp(-(o - release) / 30_000));
       return [8000 * thin * (0.85 + rnd() * 0.3), 8000 * thin * (0.85 + rnd() * 0.3)];

@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import { useEffect } from "react";
 import { X } from "lucide-react";
-import { evidenceForRecord, getEvidence, getRecord, type AnyRecord } from "@/lib/selectors";
+import { evidenceForRecord, getEvidence, getRecord, ordinal, type AnyRecord } from "@/lib/selectors";
 import { fmtTime } from "@/components/shared/ui";
 
 export type DrawerTarget = { kind: "evidence"; id: string } | { kind: "record"; id: string } | null;
@@ -53,7 +53,7 @@ export function RecordTable({ ids, focusId, onRowClick }: { ids: string[]; focus
           {r.type === "peer" && (
             <div className="mt-1 text-slate-800">
               <div className="font-medium">{r.record.metric}</div>
-              <div className="text-xs text-slate-600">Subject {fmtPeer(r.record.subjectValue, r.record.unit)} · peer median {fmtPeer(r.record.peerMedian, r.record.unit)} · {r.record.subjectPercentile}th percentile</div>
+              <div className="text-xs text-slate-600">Subject {fmtPeer(r.record.subjectValue, r.record.unit)} · peer median {fmtPeer(r.record.peerMedian, r.record.unit)} · {ordinal(r.record.subjectPercentile)} percentile</div>
               <div className="text-xs text-slate-500">{r.record.peerGroup} · {fmtTime(r.record.window.start, true)} → {fmtTime(r.record.window.end, true)}</div>
             </div>
           )}

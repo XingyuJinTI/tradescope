@@ -34,7 +34,7 @@ export function resolveBundle(ids: string[]): EventBundle {
 export const computeMetric = (spec: MetricSpec) => calculations[spec.fn](resolveBundle(spec.eventIds));
 
 const sign = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "");
-const ordinal = (n: number) => {
+export const ordinal = (n: number) => {
   const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th";
   return `${n}${s}`;
 };

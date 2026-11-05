@@ -36,7 +36,7 @@ export const peerBenchmarks: PeerBenchmark[] = [
   },
   {
     id: "PB-003-1", caseId: "INV-003", metric: "Quote cancellation rate", unit: "pct",
-    subjectValue: r(calculations.cancelRate(bundle("INV-003", mmQuotes))), peerMedian: 0.9, subjectPercentile: 58,
+    subjectValue: r(calculations.cancelRate(bundle("INV-003", mmQuotes))), peerMedian: 0.85, subjectPercentile: 58,
     peerGroup: "Registered KLRA market makers (n=7)", window: { start: "2026-10-15T13:00:00.000", end: "2026-10-15T13:10:00.000" },
   },
   {
