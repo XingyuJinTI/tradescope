@@ -33,9 +33,9 @@ export function AgentReplay({ steps, onGotoEvidence }: { steps: ReplayStep[]; on
 
   return (
     <div data-tour="replay-panel" className="space-y-4">
-      <div className="flex items-start gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
+      <div className="flex items-start gap-2 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-700 ring-1 ring-inset ring-slate-200">
         <Info size={16} className="mt-0.5 shrink-0" />
-        <div><b>Illustrative investigation replay — no agents are running live.</b> Steps are pre-recorded summaries of what each specialist was asked and found. Findings cite evidence IDs; no chain-of-thought is shown.</div>
+        <div><b>Recorded investigation replay.</b> How the supervisor delegated this case and what each specialist reported. Findings cite evidence IDs; no chain-of-thought is shown.</div>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Search } from "lucide-react";
 import { useDemo } from "@/lib/demo-state";
-import { caseFollowUps, caseSignals, investigations, simulatedInvestigationMs } from "@/lib/selectors";
+import { caseFollowUps, caseSignals, investigations } from "@/lib/selectors";
 import type { Investigation, Recommendation, ReviewStatus, Severity } from "@/lib/types";
 import { Button, fmtDateTime, RecPill, REC_SHORT, SeverityPill, StatusPill } from "@/components/shared/ui";
 
@@ -43,13 +43,11 @@ export function Inbox() {
       return (av < bv ? -1 : av > bv ? 1 : a.c.id.localeCompare(b.c.id)) * sort.dir;
     });
 
-  const times = investigations.map((c) => simulatedInvestigationMs(c.id)).sort((a, b) => a - b);
-  const medianMs = (times[2] + times[3]) / 2;
   const kpis = [
     { label: "Open investigations", value: rows.filter((r) => r.status !== "ACCEPTED" && r.status !== "OVERRIDDEN").length, hint: "Not yet dispositioned" },
     { label: "Awaiting review", value: rows.filter((r) => r.status === "AWAITING_REVIEW").length, hint: "No analyst action yet" },
     { label: "Escalations recommended", value: rows.filter((r) => r.rec === "ESCALATE").length, hint: "By the investigation agent" },
-    { label: "Median investigation time", value: `${(medianMs / 1000).toFixed(1)} s`, hint: "Simulated replay timing" },
+    { label: "Recommended to close", value: `${rows.filter((r) => r.rec === "CLOSE").length} of ${rows.length}`, hint: "Likely false positives, each with evidence" },
   ];
   const filtersActive = q || sev || type || rec;
   const reset = () => { setQ(""); setSev(""); setType(""); setRec(""); setSort({ key: "severity", dir: 1 }); };

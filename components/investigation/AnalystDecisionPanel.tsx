@@ -140,13 +140,13 @@ function FollowUpModal({ open, v, onClose, onComplete, onGotoEvidence }: {
             <Button onClick={close}>Cancel</Button>
             <Button variant="primary" disabled={!pick} onClick={() => setPhase("running")}><Search size={15} /> Run follow-up</Button>
           </div>
-          <p className="mt-3 text-[11px] text-slate-400">Simulated: answers are pre-authored for this demo; no model is called.</p>
+          <p className="mt-3 text-[11px] text-slate-400">Demo: follow-up responses are pre-recorded; no model is called.</p>
         </>
       )}
       {phase === "running" && fq && (
         <div className="flex items-center gap-3 py-8 text-sm text-slate-700">
           <Loader2 className="animate-spin text-sky-600" size={20} />
-          <div><div className="font-medium">{fq.agent} is investigating…</div><div className="text-xs text-slate-500">Illustrative replay — no agents are running live</div></div>
+          <div><div className="font-medium">{fq.agent} is investigating…</div><div className="text-xs text-slate-500">Recorded response</div></div>
         </div>
       )}
       {phase === "done" && fq && (

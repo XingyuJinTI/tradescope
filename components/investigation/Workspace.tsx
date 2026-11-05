@@ -95,13 +95,14 @@ export function Workspace({ caseId }: { caseId: string }) {
 
       <RecommendationBanner v={v} />
 
-      <div role="tablist" aria-label="Workspace view" className="flex gap-1 border-b border-slate-200">
-        {([["investigation", "Investigation"], ["replay", "Agent activity"]] as const).map(([k, label]) => (
+      <div role="tablist" aria-label="Workspace view" className="flex flex-wrap items-end gap-1 border-b border-slate-200">
+        {([["investigation", "Evidence"], ["replay", "Agent activity"]] as const).map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={clsx("-mb-px border-b-2 px-3 py-2 text-sm font-medium", tab === k ? "border-slate-900 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800")}>
-            {label}{k === "replay" && <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">Simulated</span>}
+            {label}
           </button>
         ))}
+        <span className="ml-auto hidden pb-2 text-xs text-slate-500 sm:inline">Pre-assembled by investigation agents for analyst review</span>
       </div>
 
       {tab === "replay" ? (

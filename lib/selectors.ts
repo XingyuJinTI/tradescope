@@ -67,6 +67,5 @@ export const caseMarketEvents = (id: string) => marketEvents.filter((e) => e.cas
 export const caseContextEvents = (id: string) => contextEvents.filter((e) => e.caseId === id);
 export const getEvidence = (id: string) => evidence.find((e) => e.id === id);
 export const evidenceForRecord = (recordId: string) => evidence.filter((e) => e.eventIds.includes(recordId));
-export const simulatedInvestigationMs = (id: string) => caseReplay(id).reduce((a, s) => a + s.illustrativeMs, 0);
 
 export { investigations, followUps };
