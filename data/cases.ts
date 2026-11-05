@@ -87,7 +87,7 @@ const ev001: Evidence[] = [
   {
     id: "EV-001-07", caseId: "INV-001", title: "Ask-side depth spiked while the orders rested", sourceAgent: "Market Context Agent",
     observation: "Book snapshots taken during each cycle show displayed ask depth rising sharply and returning to normal once the orders were cancelled.",
-    eventIds: snapsInCycles, signalIds: ["S1-4"],
+    eventIds: [...bigOrders, ...snapsInCycles], signalIds: ["S1-4"],
     metrics: [m("Peak book imbalance (ask-heavy +)", "bookImbalanceMax", snapsInCycles, "pct"), m("Mid-price move across cycles", "midMoveBps", snapsInCycles, "bps")],
     limitations: ["Snapshots are sampled every 2 seconds; intra-snapshot depth is not observed."],
   },

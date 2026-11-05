@@ -17,7 +17,16 @@ import { HypothesisComparison } from "./HypothesisComparison";
 import { AgentReplay } from "./AgentReplay";
 import { AuditLog, DecisionBar, ToastView, useToast } from "./AnalystDecisionPanel";
 
-const isSnapshot = (id: string) => (getRecord(id)?.record as { kind?: string } | undefined)?.kind === "SNAPSHOT";
+const isOrderEvent = (id: string) => {
+  const r = getRecord(id);
+  return r?.type === "market" && r.record.kind !== "SNAPSHOT";
+};
+/** Chart focus: the trader's order events if any; otherwise everything plottable (snapshots, news). */
+const focusFor = (ids: string[]) => {
+  const orders = ids.filter(isOrderEvent);
+  return orders.length ? orders : ids.filter((id) => ["market", "context"].includes(getRecord(id)?.type ?? ""));
+};
+const plottable = (ids: string[]) => ids.some((id) => ["market", "context"].includes(getRecord(id)?.type ?? ""));
 const scrollTo = (id: string) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
 
 export function Workspace({ caseId }: { caseId: string }) {
@@ -38,16 +47,14 @@ export function Workspace({ caseId }: { caseId: string }) {
     setSelectedEv(null);
     if (!id || !v) return setChartFocus([]);
     const s = v.signals.find((x) => x.id === id);
-    const ids = v.evidence.filter((e) => s?.evidenceIds.includes(e.id)).flatMap((e) => e.eventIds).filter((x) => !isSnapshot(x));
-    setChartFocus(ids);
+    setChartFocus(focusFor(v.evidence.filter((e) => s?.evidenceIds.includes(e.id)).flatMap((e) => e.eventIds)));
   }, [v]);
 
   const viewOnChart = useCallback((evId: string) => {
     const e = v?.evidence.find((x) => x.id === evId);
     if (!e) return;
     setSelectedEv(evId);
-    const nonSnap = e.eventIds.filter((x) => !isSnapshot(x));
-    setChartFocus(nonSnap.length ? nonSnap : e.eventIds);
+    setChartFocus(focusFor(e.eventIds));
     scrollTo("timeline");
   }, [v]);
 
@@ -57,7 +64,7 @@ export function Workspace({ caseId }: { caseId: string }) {
     setSignal((s) => (s && v?.signals.find((x) => x.id === s)?.evidenceIds.includes(evId) ? s : null));
     setSelectedEv(evId);
     const e = v?.evidence.find((x) => x.id === evId);
-    if (e) setChartFocus(e.eventIds.filter((x) => !isSnapshot(x)));
+    if (e) setChartFocus(focusFor(e.eventIds));
     scrollTo(`card-${evId}`);
   }, [v]);
 
@@ -87,7 +94,13 @@ export function Workspace({ caseId }: { caseId: string }) {
   const activeSignal = v.signals.find((s) => s.id === signal);
   const visibleEvidence = activeSignal ? v.evidence.filter((e) => activeSignal.evidenceIds.includes(e.id)) : v.evidence;
   const focusSet = new Set(chartFocus);
-  const listEvents = showAllEvents || !chartFocus.length ? traderEvents : traderEvents.filter((e) => focusSet.has(e.id));
+  const focusedTrader = traderEvents.filter((e) => focusSet.has(e.id)).map((e) => e.id);
+  // no order events in focus → list whatever is plotted instead (news/filings first, then book snapshots)
+  const focusedOther = focusedTrader.length ? [] : [
+    ...chartFocus.filter((id) => getRecord(id)?.type === "context"),
+    ...caseMarketEvents(caseId).filter((e) => focusSet.has(e.id)).map((e) => e.id),
+  ];
+  const listIds = showAllEvents || !chartFocus.length ? traderEvents.map((e) => e.id) : focusedTrader.length ? focusedTrader : focusedOther;
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-5">
@@ -127,7 +140,7 @@ export function Workspace({ caseId }: { caseId: string }) {
                 )}
               </div>
               {visibleEvidence.map((e) => (
-                <EvidenceCard key={e.id} e={e} selected={selectedEv === e.id} isNew={v.newEvidenceIds.has(e.id)} hasChart={hasChart}
+                <EvidenceCard key={e.id} e={e} selected={selectedEv === e.id} isNew={v.newEvidenceIds.has(e.id)} hasChart={hasChart && plottable(e.eventIds)}
                   signals={v.signals.filter((s) => e.signalIds.includes(s.id))}
                   related={v.evidence.filter((x) => x.id !== e.id && x.signalIds.some((sid) => e.signalIds.includes(sid)))}
                   onViewChart={() => viewOnChart(e.id)} onInspect={() => setDrawer({ kind: "evidence", id: e.id })} onGoto={gotoEvidence} />
@@ -149,12 +162,12 @@ export function Workspace({ caseId }: { caseId: string }) {
                 )}
                 <div className={clsx(hasChart && "mt-4")}>
                   <div className="mb-2 flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-700">{chartFocus.length && !showAllEvents ? `Highlighted events (${listEvents.length})` : `All trader events (${traderEvents.length})`}</span>
+                    <span className="font-medium text-slate-700">{chartFocus.length && !showAllEvents ? `Highlighted events (${listIds.length})` : `All trader events (${traderEvents.length})`}</span>
                     {chartFocus.length > 0 && <button className="font-medium text-sky-700 hover:underline" onClick={() => setShowAllEvents((x) => !x)}>{showAllEvents ? "Highlighted only" : "Show all"}</button>}
                   </div>
                   <div className="max-h-64 overflow-auto">
-                    <RecordTable ids={listEvents.slice(0, 200).map((e) => e.id)} onRowClick={(id) => setDrawer({ kind: "record", id })} />
-                    {listEvents.length > 200 && <p className="mt-1 text-[11px] text-slate-500">First 200 of {listEvents.length} shown. Select evidence to narrow.</p>}
+                    <RecordTable ids={listIds.slice(0, 200)} onRowClick={(id) => setDrawer({ kind: "record", id })} />
+                    {listIds.length > 200 && <p className="mt-1 text-[11px] text-slate-500">First 200 of {listIds.length} shown. Select evidence to narrow.</p>}
                   </div>
                 </div>
               </Section>

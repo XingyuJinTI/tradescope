@@ -182,8 +182,8 @@ function genInv002(): MarketEvent[] {
     out.push(ev({ id: `E2-L${i + 1}N`, timestamp: isoAt(b + i * 100), traderId: T, orderId: `O-200${i + 1}`, kind: "NEW", side: "BUY", price: px, quantity: 2000 }));
     out.push(ev({ id: `E2-L${i + 1}K`, timestamp: isoAt(b + 3100 + i * 100), traderId: T, orderId: `O-200${i + 1}`, kind: "CANCEL", side: "BUY", price: px, quantity: 2000 }));
   });
-  out.push(ev({ id: "E2-SN", timestamp: isoAt(b + 2100), traderId: T, orderId: "O-2006", kind: "NEW", side: "SELL", price: 64.52, quantity: 800 }));
-  out.push(ev({ id: "E2-SX", timestamp: isoAt(b + 2300), traderId: T, orderId: "O-2006", executionId: "X-2001", kind: "EXECUTE", side: "SELL", price: 64.52, quantity: 800 }));
+  out.push(ev({ id: "E2-SN", timestamp: isoAt(b + 2100), traderId: T, orderId: "O-2006", kind: "NEW", side: "SELL", price: 64.53, quantity: 800 }));
+  out.push(ev({ id: "E2-SX", timestamp: isoAt(b + 2300), traderId: T, orderId: "O-2006", executionId: "X-2001", kind: "EXECUTE", side: "SELL", price: 64.53, quantity: 800 }));
   return out;
 }
 

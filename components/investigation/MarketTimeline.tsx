@@ -52,6 +52,9 @@ export function MarketTimeline({ caseId, focusIds, onRecordClick }: { caseId: st
     const markArea = focusTimes.length
       ? { silent: true, itemStyle: { color: "rgba(14,165,233,0.08)" }, data: [[{ xAxis: Math.min(...focusTimes) - 300 }, { xAxis: Math.max(...focusTimes) + 300 }]] }
       : undefined;
+    const allTimes = [...snaps.map((s) => t(s.timestamp)), ...context.map((c) => t(c.timestamp))];
+    const axisMin = Math.min(...allTimes), axisMax = Math.max(...allTimes);
+    const axisPad = (axisMax - axisMin) * 0.01;
     const kinds: [string, MarketEvent["kind"], string][] = [["Orders placed", "NEW", "triangle"], ["Cancellations", "CANCEL", CROSS], ["Executions", "EXECUTE", "diamond"]];
     return {
       animation: false,
@@ -67,8 +70,8 @@ export function MarketTimeline({ caseId, focusIds, onRecordClick }: { caseId: st
       },
       grid: [{ left: 52, right: 14, top: 30, height: "57%" }, { left: 52, right: 14, top: "73%", height: "13%" }],
       xAxis: [
-        { type: "time", gridIndex: 0, axisLabel: { show: false }, axisLine: { lineStyle: { color: "#cbd5e1" } }, splitLine: { show: false } },
-        { type: "time", gridIndex: 1, axisLabel: { fontSize: 10, color: "#64748b", hideOverlap: true }, axisLine: { lineStyle: { color: "#cbd5e1" } } },
+        { type: "time", gridIndex: 0, min: axisMin - axisPad, max: axisMax + axisPad, axisLabel: { show: false }, axisLine: { lineStyle: { color: "#cbd5e1" } }, splitLine: { show: false } },
+        { type: "time", gridIndex: 1, min: axisMin - axisPad, max: axisMax + axisPad, axisLabel: { fontSize: 10, color: "#64748b", hideOverlap: true }, axisLine: { lineStyle: { color: "#cbd5e1" } } },
       ],
       yAxis: [
         { type: "value", gridIndex: 0, scale: true, axisLabel: { fontSize: 10, color: "#64748b", formatter: (v: number) => v.toFixed(2) }, splitLine: { lineStyle: { color: "#f1f5f9" } } },
